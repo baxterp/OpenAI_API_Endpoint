@@ -52,7 +52,7 @@
                     </select>
                     <p class="field-hint" id="mode-hint">Answer questions and explain; Visual Studio controls tool access and edits.</p>
 
-                    <div class="pricing-heading"><div><label class="field-label">Usage pricing</label><p class="field-hint">USD per 1 million tokens. Set rates for your selected model.</p></div></div>
+                    <div class="pricing-heading"><div><label class="field-label">Usage pricing</label><p class="field-hint">USD per 1 million tokens. Standard rates auto-load for supported models; overrides are saved per model. <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener noreferrer">OpenAI pricing</a></p></div></div>
                     <div class="field-row">
                         <div class="field-grow"><label class="field-label small-label" for="input-rate">Input</label><div class="number-field"><span>$</span><input id="input-rate" type="number" min="0" max="100000" step="0.000001" value="0"></div></div>
                         <div class="field-grow"><label class="field-label small-label" for="output-rate">Output</label><div class="number-field"><span>$</span><input id="output-rate" type="number" min="0" max="100000" step="0.000001" value="0"></div></div>
@@ -65,7 +65,7 @@
             <article class="panel activity-panel">
                 <div class="panel-heading">
                     <div><p class="eyebrow">REQUEST LOG</p><h2>Recent activity</h2></div>
-                    <button class="secondary-button" id="refresh-dashboard" type="button">Refresh</button>
+                    <div class="activity-actions"><span class="live-status" id="activity-live-status" role="status">Starting...</span><button class="secondary-button" id="refresh-dashboard" type="button">Refresh</button></div>
                 </div>
                 <div class="activity-table-wrap">
                     <table>
@@ -73,7 +73,7 @@
                         <tbody id="activity-list"><tr><td class="empty-state" colspan="5">Loading activity...</td></tr></tbody>
                     </table>
                 </div>
-                <p class="table-note">The dashboard keeps the latest 250 activity entries. Lifetime totals persist locally.</p>
+                <p class="table-note">Updates automatically every 5 seconds while this tab is open. The dashboard keeps the latest 250 entries; lifetime totals persist locally.</p>
             </article>
         </section>
 

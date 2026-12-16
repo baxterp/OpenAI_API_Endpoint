@@ -78,6 +78,10 @@ select { appearance: auto; }
 .primary-button:hover { background: #c8ff85; }
 .activity-panel { min-height: 474px; }
 .activity-panel .panel-heading { margin-bottom: 15px; }
+.activity-actions { display: flex; align-items: center; gap: 12px; }
+.live-status { color: #a7d96c; font-size: 10px; white-space: nowrap; }
+.live-status::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+.live-status.is-error { color: var(--danger); }
 .activity-table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th { padding: 10px 9px; border-bottom: 1px solid #303540; color: #7e8795; font-size: 9px; font-weight: 700; letter-spacing: .75px; white-space: nowrap; }

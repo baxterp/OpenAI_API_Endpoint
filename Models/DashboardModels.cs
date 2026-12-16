@@ -29,8 +29,14 @@ public sealed record DashboardState(
     bool ApiKeyConfigured,
     decimal InputUsdPerMillionTokens,
     decimal OutputUsdPerMillionTokens,
+    IReadOnlyDictionary<string, ModelPricing> PricingByModel,
     UsageTotals Totals,
     IReadOnlyList<UsageEntry> Activity);
+
+public sealed record ModelPricing(
+    decimal InputUsdPerMillionTokens,
+    decimal OutputUsdPerMillionTokens,
+    bool? IsCustom = null);
 
 public sealed record UpdateConfigurationRequest(
     string Model,
@@ -40,4 +46,4 @@ public sealed record UpdateConfigurationRequest(
     string? ApiKey,
     bool ClearApiKey);
 
-public sealed record ModelOption(string Id, string? OwnedBy);
+public sealed record ModelOption(string Id, string? OwnedBy, ModelPricing Pricing);

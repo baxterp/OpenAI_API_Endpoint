@@ -29,11 +29,18 @@ public sealed class DashboardStore
         {
             var document = await GetDocumentAsync(cancellationToken);
             var configuration = document.Configuration;
+            EnsureLegacyPricing(document, configuration);
+            var pricing = ModelPricingCatalog.Resolve(configuration.Model, document.PricingByModel);
             var apiKey = string.IsNullOrEmpty(configuration.ProtectedApiKey)
                 ? null
                 : _protector.Unprotect(configuration.ProtectedApiKey);
 
-            return configuration with { ProtectedApiKey = apiKey };
+            return configuration with
+            {
+                InputUsdPerMillionTokens = pricing.InputUsdPerMillionTokens,
+                OutputUsdPerMillionTokens = pricing.OutputUsdPerMillionTokens,
+                ProtectedApiKey = apiKey
+            };
         }
         finally
         {
@@ -48,12 +55,28 @@ public sealed class DashboardStore
         {
             var document = await GetDocumentAsync(cancellationToken);
             var configuration = document.Configuration;
+            document.PricingByModel ??= new Dictionary<string, ModelPricing>(StringComparer.OrdinalIgnoreCase);
+            EnsureLegacyPricing(document, configuration);
+
+            var pricingByModel = ModelPricingCatalog.StandardRates.ToDictionary(
+                entry => entry.Key,
+                entry => entry.Value,
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var model in document.PricingByModel.Keys)
+            {
+                pricingByModel[model] = ModelPricingCatalog.Resolve(model, document.PricingByModel);
+            }
+
+            var activePricing = ModelPricingCatalog.Resolve(configuration.Model, document.PricingByModel);
+            pricingByModel[configuration.Model] = activePricing;
+
             return new DashboardState(
                 configuration.Model,
                 configuration.Mode,
                 !string.IsNullOrEmpty(configuration.ProtectedApiKey),
-                configuration.InputUsdPerMillionTokens,
-                configuration.OutputUsdPerMillionTokens,
+                activePricing.InputUsdPerMillionTokens,
+                activePricing.OutputUsdPerMillionTokens,
+                pricingByModel,
                 document.Totals,
                 document.Activity);
         }
@@ -87,6 +110,14 @@ public sealed class DashboardStore
                 request.InputUsdPerMillionTokens,
                 request.OutputUsdPerMillionTokens,
                 protectedApiKey);
+            document.PricingByModel ??= new Dictionary<string, ModelPricing>(StringComparer.OrdinalIgnoreCase);
+            document.PricingByModel[request.Model.Trim()] = new ModelPricing(
+                request.InputUsdPerMillionTokens,
+                request.OutputUsdPerMillionTokens,
+                !ModelPricingCatalog.MatchesStandardRate(
+                    request.Model.Trim(),
+                    request.InputUsdPerMillionTokens,
+                    request.OutputUsdPerMillionTokens));
             await SaveDocumentAsync(document, cancellationToken);
         }
         finally
@@ -139,6 +170,19 @@ public sealed class DashboardStore
         return _document;
     }
 
+    private static void EnsureLegacyPricing(StoreDocument document, ProviderConfiguration configuration)
+    {
+        document.PricingByModel ??= new Dictionary<string, ModelPricing>(StringComparer.OrdinalIgnoreCase);
+        if (!document.PricingByModel.ContainsKey(configuration.Model)
+            && (configuration.InputUsdPerMillionTokens != 0 || configuration.OutputUsdPerMillionTokens != 0))
+        {
+            document.PricingByModel[configuration.Model] = new ModelPricing(
+                configuration.InputUsdPerMillionTokens,
+                configuration.OutputUsdPerMillionTokens,
+                true);
+        }
+    }
+
     private async Task SaveDocumentAsync(StoreDocument document, CancellationToken cancellationToken)
     {
         var directory = Path.GetDirectoryName(_filePath)
@@ -155,6 +199,8 @@ public sealed class DashboardStore
     {
         public ProviderConfiguration Configuration { get; set; } = new(
             "gpt-4.1-mini", "Agent", 0, 0, null);
+
+        public Dictionary<string, ModelPricing> PricingByModel { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         public UsageTotals Totals { get; set; } = new(0, 0, 0, 0);
 

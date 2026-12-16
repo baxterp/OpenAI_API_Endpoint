@@ -33,12 +33,19 @@ public sealed class OpenAiProxyService(HttpClient httpClient, DashboardStore das
                         && owner.ValueKind == JsonValueKind.String
                             ? owner.GetString()
                             : null;
-                    models.Add(new ModelOption(id.GetString()!, ownedBy));
+                    models.Add(new ModelOption(id.GetString()!, ownedBy, new ModelPricing(0, 0, false)));
                 }
             }
         }
 
-        return models.OrderBy(model => model.Id, StringComparer.OrdinalIgnoreCase).ToArray();
+        var dashboard = await dashboardStore.GetDashboardStateAsync(cancellationToken);
+        return models
+            .OrderBy(model => model.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(model => new ModelOption(
+                model.Id,
+                model.OwnedBy,
+                ModelPricingCatalog.Resolve(model.Id, dashboard.PricingByModel)))
+            .ToArray();
     }
 
     public async Task HandleModelsAsync(HttpContext context)
@@ -97,19 +104,25 @@ public sealed class OpenAiProxyService(HttpClient httpClient, DashboardStore das
 
         ApplyConfiguration(requestBody, configuration);
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{OpenAiBaseUrl}/chat/completions")
-        {
-            Content = new StringContent(requestBody.ToJsonString(), Encoding.UTF8, "application/json")
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-
         HttpResponseMessage upstreamResponse;
+        byte[]? bufferedErrorBody = null;
         try
         {
-            upstreamResponse = await httpClient.SendAsync(
-                request,
-                HttpCompletionOption.ResponseHeadersRead,
-                context.RequestAborted);
+            upstreamResponse = await SendChatCompletionAsync(requestBody, apiKey, context.RequestAborted);
+            for (var retry = 0;
+                 retry < 2 && upstreamResponse.StatusCode == System.Net.HttpStatusCode.BadRequest;
+                 retry++)
+            {
+                bufferedErrorBody = await upstreamResponse.Content.ReadAsByteArrayAsync(context.RequestAborted);
+                if (!TryApplyCompatibilityFallback(requestBody, bufferedErrorBody))
+                {
+                    break;
+                }
+
+                upstreamResponse.Dispose();
+                bufferedErrorBody = null;
+                upstreamResponse = await SendChatCompletionAsync(requestBody, apiKey, context.RequestAborted);
+            }
         }
         catch (HttpRequestException exception)
         {
@@ -140,7 +153,8 @@ public sealed class OpenAiProxyService(HttpClient httpClient, DashboardStore das
             }
             else
             {
-                var body = await upstreamResponse.Content.ReadAsByteArrayAsync(context.RequestAborted);
+                var body = bufferedErrorBody
+                    ?? await upstreamResponse.Content.ReadAsByteArrayAsync(context.RequestAborted);
                 if (upstreamResponse.IsSuccessStatusCode)
                 {
                     (promptTokens, completionTokens) = ParseUsage(body);
@@ -153,6 +167,71 @@ public sealed class OpenAiProxyService(HttpClient httpClient, DashboardStore das
             var succeeded = upstreamResponse.IsSuccessStatusCode;
             var error = succeeded ? null : $"OpenAI returned HTTP {(int)upstreamResponse.StatusCode}.";
             await RecordUsageAsync(configuration, promptTokens, completionTokens, succeeded, error, context.RequestAborted);
+        }
+    }
+
+    private async Task<HttpResponseMessage> SendChatCompletionAsync(
+        JsonObject requestBody,
+        string apiKey,
+        CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{OpenAiBaseUrl}/chat/completions")
+        {
+            Content = new StringContent(requestBody.ToJsonString(), Encoding.UTF8, "application/json")
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        return await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+    }
+
+    private static bool TryApplyCompatibilityFallback(JsonObject requestBody, byte[] responseBody)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(responseBody);
+            if (!json.RootElement.TryGetProperty("error", out var error)
+                || !error.TryGetProperty("message", out var messageElement)
+                || messageElement.ValueKind != JsonValueKind.String)
+            {
+                return false;
+            }
+
+            var message = messageElement.GetString()!;
+            var parameter = error.TryGetProperty("param", out var parameterElement)
+                ? parameterElement.GetString()
+                : null;
+            if (message.Contains("max_tokens", StringComparison.OrdinalIgnoreCase)
+                && message.Contains("max_completion_tokens", StringComparison.OrdinalIgnoreCase)
+                && (parameter == "max_tokens"
+                    || message.Contains("Unsupported parameter", StringComparison.OrdinalIgnoreCase))
+                && requestBody.TryGetPropertyValue("max_tokens", out var maxTokens))
+            {
+                requestBody.Remove("max_tokens");
+                if (!requestBody.ContainsKey("max_completion_tokens"))
+                {
+                    requestBody["max_completion_tokens"] = maxTokens?.DeepClone();
+                }
+
+                return true;
+            }
+
+            if (message.Contains("Function tools with reasoning_effort are not supported", StringComparison.OrdinalIgnoreCase))
+            {
+                if (requestBody["reasoning_effort"] is JsonValue reasoningValue
+                    && reasoningValue.TryGetValue<string>(out var reasoningEffort)
+                    && reasoningEffort.Equals("none", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                requestBody["reasoning_effort"] = "none";
+                return true;
+            }
+
+            return false;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 

@@ -14,6 +14,8 @@ const clearKeyButton = document.getElementById("clear-key");
 const saveStatus = document.getElementById("save-status");
 let savedKeyConfigured = false;
 let shouldClearKey = false;
+let pricingByModel = new Map();
+let activityRefreshInProgress = false;
 
 function formatNumber(value) {
 		return new Intl.NumberFormat().format(value || 0);
@@ -28,7 +30,10 @@ function setStatus(message, isError = false) {
 		saveStatus.classList.toggle("error-text", isError);
 }
 
-function addModelOption(id, ownedBy) {
+function addModelOption(id, ownedBy, pricing) {
+		if (pricing) {
+				pricingByModel.set(id, pricing);
+		}
 		let option = Array.from(modelSelect.options).find(item => item.value === id);
 		if (!option) {
 				option = document.createElement("option");
@@ -80,13 +85,19 @@ function renderActivity(entries) {
 		}
 }
 
-function renderDashboard(state) {
+function renderUsage(state) {
 		document.getElementById("total-requests").textContent = formatNumber(state.totals.requests);
 		document.getElementById("total-tokens").textContent = formatNumber(state.totals.promptTokens + state.totals.completionTokens);
 		document.getElementById("prompt-tokens").textContent = formatNumber(state.totals.promptTokens);
 		document.getElementById("completion-tokens").textContent = formatNumber(state.totals.completionTokens);
 		document.getElementById("total-cost").textContent = formatMoney(state.totals.estimatedCostUsd);
 		document.getElementById("active-model").textContent = state.model;
+		renderActivity(state.activity);
+}
+
+function renderDashboard(state) {
+		pricingByModel = new Map(Object.entries(state.pricingByModel || {}));
+		renderUsage(state);
 		addModelOption(state.model);
 		modelSelect.value = state.model;
 		modeSelect.value = state.mode;
@@ -96,7 +107,19 @@ function renderDashboard(state) {
 		keyState.textContent = savedKeyConfigured ? "API key saved" : "API key required";
 		keyState.classList.toggle("key-ready", savedKeyConfigured);
 		clearKeyButton.hidden = !savedKeyConfigured;
-		renderActivity(state.activity);
+}
+
+function saveCurrentModelPricingDraft() {
+		pricingByModel.set(modelSelect.value, {
+				inputUsdPerMillionTokens: Number(document.getElementById("input-rate").value),
+				outputUsdPerMillionTokens: Number(document.getElementById("output-rate").value)
+		});
+}
+
+function loadSelectedModelPricing() {
+		const pricing = pricingByModel.get(modelSelect.value);
+		document.getElementById("input-rate").value = pricing?.inputUsdPerMillionTokens ?? 0;
+		document.getElementById("output-rate").value = pricing?.outputUsdPerMillionTokens ?? 0;
 }
 
 async function refreshDashboard() {
@@ -105,6 +128,36 @@ async function refreshDashboard() {
 				throw new Error("Could not load dashboard data.");
 		}
 		renderDashboard(await response.json());
+}
+
+function setActivityStatus(message, error = null) {
+		const status = document.getElementById("activity-live-status");
+		status.textContent = message;
+		status.title = error || "Request log refreshes every five seconds while this tab is visible.";
+		status.classList.toggle("is-error", Boolean(error));
+}
+
+async function refreshActivity() {
+		if (activityRefreshInProgress || document.hidden) {
+				return;
+		}
+
+		activityRefreshInProgress = true;
+		setActivityStatus("Updating...");
+		try {
+				const response = await fetch("/api/dashboard", { cache: "no-store" });
+				if (!response.ok) {
+						throw new Error("Could not refresh activity.");
+				}
+
+				renderUsage(await response.json());
+				setActivityStatus(`Live · ${new Date().toLocaleTimeString()}`);
+		} catch (error) {
+				setActivityStatus("Refresh failed", error.message);
+				console.error("Dashboard activity refresh failed.", error);
+		} finally {
+				activityRefreshInProgress = false;
+		}
 }
 
 async function loadModels() {
@@ -118,7 +171,7 @@ async function loadModels() {
 						throw new Error(result.error || result.title || "Could not load models.");
 				}
 				for (const model of result) {
-						addModelOption(model.id, model.ownedBy);
+						addModelOption(model.id, model.ownedBy, model.pricing);
 				}
 				setStatus(`${result.length} models loaded.`, false);
 		} catch (error) {
@@ -163,12 +216,19 @@ form.addEventListener("submit", async event => {
 });
 
 document.getElementById("refresh-models").addEventListener("click", loadModels);
+modelSelect.addEventListener("change", () => {
+		loadSelectedModelPricing();
+		const pricing = pricingByModel.get(modelSelect.value);
+		setStatus(!pricing
+				? "No catalog rate for this model; enter prices and save settings."
+				: pricing.isCustom
+						? "Loaded your saved rates for this model."
+						: "Loaded OpenAI standard rates for this model.");
+});
+document.getElementById("input-rate").addEventListener("input", saveCurrentModelPricingDraft);
+document.getElementById("output-rate").addEventListener("input", saveCurrentModelPricingDraft);
 document.getElementById("refresh-dashboard").addEventListener("click", async () => {
-		try {
-				await refreshDashboard();
-		} catch (error) {
-				setStatus(error.message, true);
-		}
+		await refreshActivity();
 });
 
 modeSelect.addEventListener("change", () => {
@@ -211,7 +271,19 @@ document.getElementById("copy-endpoint").addEventListener("click", async event =
 document.getElementById("endpoint-url").textContent = `${window.location.origin}/v1`;
 document.getElementById("mode-hint").textContent = modeDescriptions[modeSelect.value];
 refreshDashboard().then(() => {
+		setActivityStatus(`Live · ${new Date().toLocaleTimeString()}`);
 		if (savedKeyConfigured) {
 				loadModels();
 		}
-}).catch(error => setStatus(error.message, true));
+}).catch(error => {
+		setStatus(error.message, true);
+		setActivityStatus("Refresh failed", error.message);
+}).finally(() => {
+		window.setInterval(refreshActivity, 5000);
+});
+
+document.addEventListener("visibilitychange", () => {
+		if (!document.hidden) {
+				refreshActivity();
+		}
+});
