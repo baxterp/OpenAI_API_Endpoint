@@ -17,8 +17,8 @@ body { min-height: 100vh; margin: 0; background: radial-gradient(ellipse at 70% 
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: wait; opacity: .6; }
-.dashboard { display: flex; height: 100vh; max-width: 1500px; flex-direction: column; margin: 0 auto; padding: 0 42px; }
-.dashboard > main { flex: 1; min-height: 0; overflow-y: auto; }
+.dashboard { display: flex; min-height: 100vh; max-width: 1500px; flex-direction: column; margin: 0 auto; padding: 0 42px; }
+.dashboard > main { flex: 1; }
 .topbar { height: 74px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,.07); }
 .brand { display: inline-flex; gap: 11px; align-items: center; color: var(--text); text-decoration: none; font-weight: 700; letter-spacing: -.3px; }
 .brand-mark { width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 9px; color: #141a0c; background: var(--accent); font: 700 17px 'Space Grotesk', sans-serif; }
@@ -102,7 +102,12 @@ td:first-child { color: #929baa; font-size: 10px; }
 .setup-note p:not(.eyebrow) { max-width: 970px; margin: 0; color: #929baa; font-size: 11px; }
 .setup-note code { color: #c9e6a3; }
 .setup-badge { flex: 0 0 auto; border: 1px solid #34462a; border-radius: 20px; padding: 6px 10px; color: var(--accent); background: #1a2514; font-size: 10px; }
-footer { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; padding: 11px 0 12.5px; color: #788190; font-size: 10px; }
-footer span { color: #616a78; }
+footer.site-footer { position: relative; width: 100vw; margin: 30px 0 0 calc(50% - 50vw); border-top: 1px solid var(--border); border-bottom: 1px solid rgba(255,255,255,.07); background: #101319; }
+.site-footer-inner { display: flex; max-width: 1306px; min-height: 58px; align-items: center; justify-content: space-between; gap: 16px; margin: 0 auto; padding: 6.4px 16px; }
+.copyright { color: var(--muted); font-size: 14.4px; font-weight: 600; }
+.social-links { display: flex; align-items: center; gap: 10px; }
+.social-links a { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--border); border-radius: 50%; color: var(--accent); background: var(--surface-raised); transition: color .15s ease, border-color .15s ease, background .15s ease; }
+.social-links a:hover { border-color: var(--accent); color: var(--text); background: var(--accent-dark); }
+.social-links svg { width: 16.8px; height: 16.8px; fill: currentColor; }
 @media (max-width: 1000px) { .dashboard { padding: 0 24px; } .main-grid { grid-template-columns: 1fr; } .activity-panel { min-height: auto; } }
-@media (max-width: 700px) { .dashboard { padding: 0 15px; } .intro { align-items: flex-start; flex-direction: column; padding: 34px 0 22px; } .endpoint-chip { width: 100%; } .endpoint-chip code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } .stat-card { min-height: 110px; padding: 14px; } .stat-card strong { font-size: 23px; } .stat-card .model-stat { font-size: 15px; } .panel { padding: 17px 14px; } .setup-note { align-items: flex-start; flex-direction: column; } footer { flex-direction: column; } .activity-panel th, .activity-panel td { padding-left: 7px; padding-right: 7px; } }
+@media (max-width: 700px) { .dashboard { padding: 0 15px; } .intro { align-items: flex-start; flex-direction: column; padding: 34px 0 22px; } .endpoint-chip { width: 100%; } .endpoint-chip code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } .stat-card { min-height: 110px; padding: 14px; } .stat-card strong { font-size: 23px; } .stat-card .model-stat { font-size: 15px; } .panel { padding: 17px 14px; } .setup-note { align-items: flex-start; flex-direction: column; } .site-footer-inner { min-height: 54px; padding: 5.6px 15px; } .social-links { gap: 8px; } .social-links a { width: 36px; height: 36px; } .activity-panel th, .activity-panel td { padding-left: 7px; padding-right: 7px; } }
