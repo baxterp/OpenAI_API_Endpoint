@@ -16,9 +16,17 @@ public sealed class DashboardStore
     public DashboardStore(IDataProtectionProvider dataProtectionProvider)
     {
         _protector = dataProtectionProvider.CreateProtector("OpenAI_API_Endpoint.ApiKey.v1");
-        var dataDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "OpenAI API Endpoint");
+        var configuredDataDirectory = Environment.GetEnvironmentVariable("OPENAI_ENDPOINT_DATA_DIR");
+        var dataDirectory = !string.IsNullOrWhiteSpace(configuredDataDirectory)
+            ? configuredDataDirectory.Trim()
+            : Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "OpenAI API Endpoint");
+        if (string.IsNullOrWhiteSpace(dataDirectory))
+        {
+            throw new InvalidOperationException("No dashboard data directory is available. Configure OPENAI_ENDPOINT_DATA_DIR for the application.");
+        }
+
         _filePath = Path.Combine(dataDirectory, "dashboard-data.json");
     }
 

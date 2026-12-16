@@ -30,6 +30,22 @@ function setStatus(message, isError = false) {
 		saveStatus.classList.toggle("error-text", isError);
 }
 
+async function readResponse(response) {
+		const text = await response.text();
+		let result;
+		try {
+				result = text ? JSON.parse(text) : {};
+		} catch {
+				const detail = text.replace(/\s+/g, " ").trim().slice(0, 240);
+				throw new Error(`Server returned HTTP ${response.status} with a non-JSON response${detail ? `: ${detail}` : "."}`);
+		}
+
+		if (!response.ok) {
+				throw new Error(result.error || result.title || `Request failed (HTTP ${response.status}).`);
+		}
+		return result;
+}
+
 function addModelOption(id, ownedBy, pricing) {
 		if (pricing) {
 				pricingByModel.set(id, pricing);
@@ -166,10 +182,7 @@ async function loadModels() {
 		button.textContent = "Loading...";
 		try {
 				const response = await fetch("/api/models", { cache: "no-store" });
-				const result = await response.json();
-				if (!response.ok) {
-						throw new Error(result.error || result.title || "Could not load models.");
-				}
+				const result = await readResponse(response);
 				for (const model of result) {
 						addModelOption(model.id, model.ownedBy, model.pricing);
 				}
@@ -200,10 +213,7 @@ form.addEventListener("submit", async event => {
 								clearApiKey: shouldClearKey
 						})
 				});
-				const result = await response.json();
-				if (!response.ok) {
-						throw new Error(result.error || "Could not save settings.");
-				}
+				const result = await readResponse(response);
 				keyInput.value = "";
 				shouldClearKey = false;
 				renderDashboard(result);

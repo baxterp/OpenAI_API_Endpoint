@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics;
 using System.Net;
 using OpenAI_API_Endpoint.Models;
 using OpenAI_API_Endpoint.Services;
@@ -19,7 +20,19 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error");
+    app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+    {
+        var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+        app.Logger.LogError(exception, "Unhandled request error for {Path}.", context.Request.Path);
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            await context.Response.WriteAsJsonAsync(new { error = "The server could not save or load dashboard data. Check the application logs for the request error." });
+            return;
+        }
+
+        context.Response.Redirect("/Error");
+    }));
 }
 
 app.Use(async (context, next) =>
