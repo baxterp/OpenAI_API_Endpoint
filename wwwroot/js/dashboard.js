@@ -51,12 +51,46 @@ function addModelOption(id, ownedBy, pricing) {
 				pricingByModel.set(id, pricing);
 		}
 		let option = Array.from(modelSelect.options).find(item => item.value === id);
+		const modelPricing = pricing || pricingByModel.get(id);
+		if (modelPricing
+				&& modelPricing.inputUsdPerMillionTokens === 0
+				&& modelPricing.outputUsdPerMillionTokens === 0
+				&& id !== modelSelect.value) {
+				option?.remove();
+				return;
+		}
+
 		if (!option) {
 				option = document.createElement("option");
 				option.value = id;
 				modelSelect.append(option);
 		}
-		option.textContent = ownedBy ? `${id}  ·  ${ownedBy}` : id;
+		const priceLabel = modelPricing
+				? `${formatMoney(modelPricing.inputUsdPerMillionTokens)} in / ${formatMoney(modelPricing.outputUsdPerMillionTokens)} out per 1M`
+				: "Price unavailable";
+		option.textContent = `${id}  ·  ${priceLabel}${ownedBy ? `  ·  ${ownedBy}` : ""}`;
+}
+
+function sortModelOptionsByPrice() {
+		const selectedModel = modelSelect.value;
+		const options = Array.from(modelSelect.options);
+		options.sort((left, right) => {
+				const leftPricing = pricingByModel.get(left.value);
+				const rightPricing = pricingByModel.get(right.value);
+				const leftTotal = leftPricing
+						? leftPricing.inputUsdPerMillionTokens + leftPricing.outputUsdPerMillionTokens
+						: Number.POSITIVE_INFINITY;
+				const rightTotal = rightPricing
+						? rightPricing.inputUsdPerMillionTokens + rightPricing.outputUsdPerMillionTokens
+						: Number.POSITIVE_INFINITY;
+				return leftTotal - rightTotal
+					|| (leftPricing?.inputUsdPerMillionTokens ?? Number.POSITIVE_INFINITY) - (rightPricing?.inputUsdPerMillionTokens ?? Number.POSITIVE_INFINITY)
+					|| left.value.localeCompare(right.value);
+		});
+		for (const option of options) {
+				modelSelect.append(option);
+		}
+		modelSelect.value = selectedModel;
 }
 
 function renderActivity(entries) {
@@ -183,9 +217,19 @@ async function loadModels() {
 		try {
 				const response = await fetch("/api/models", { cache: "no-store" });
 				const result = await readResponse(response);
+				for (const option of Array.from(modelSelect.options)) {
+						const pricing = pricingByModel.get(option.value);
+						if (pricing
+								&& pricing.inputUsdPerMillionTokens === 0
+								&& pricing.outputUsdPerMillionTokens === 0
+								&& option.value !== modelSelect.value) {
+							option.remove();
+						}
+				}
 				for (const model of result) {
 						addModelOption(model.id, model.ownedBy, model.pricing);
 				}
+				sortModelOptionsByPrice();
 				setStatus(`${result.length} models loaded.`, false);
 		} catch (error) {
 				setStatus(error.message, true);

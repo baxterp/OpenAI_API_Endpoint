@@ -40,11 +40,15 @@ public sealed class OpenAiProxyService(HttpClient httpClient, DashboardStore das
 
         var dashboard = await dashboardStore.GetDashboardStateAsync(cancellationToken);
         return models
-            .OrderBy(model => model.Id, StringComparer.OrdinalIgnoreCase)
             .Select(model => new ModelOption(
                 model.Id,
                 model.OwnedBy,
                 ModelPricingCatalog.Resolve(model.Id, dashboard.PricingByModel)))
+            .Where(model => model.Pricing.InputUsdPerMillionTokens > 0
+                || model.Pricing.OutputUsdPerMillionTokens > 0)
+            .OrderBy(model => model.Pricing.InputUsdPerMillionTokens + model.Pricing.OutputUsdPerMillionTokens)
+            .ThenBy(model => model.Pricing.InputUsdPerMillionTokens)
+            .ThenBy(model => model.Id, StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
 

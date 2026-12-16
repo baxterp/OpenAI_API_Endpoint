@@ -195,12 +195,21 @@ public sealed class DashboardStore
     {
         var directory = Path.GetDirectoryName(_filePath)
             ?? throw new InvalidOperationException("The endpoint data directory could not be determined.");
-        Directory.CreateDirectory(directory);
-        var temporaryPath = _filePath + ".tmp";
-        var json = JsonSerializer.Serialize(document, JsonOptions);
-        await File.WriteAllTextAsync(temporaryPath, json, cancellationToken);
-        File.Move(temporaryPath, _filePath, overwrite: true);
-        _document = document;
+        try
+        {
+            Directory.CreateDirectory(directory);
+            var temporaryPath = _filePath + ".tmp";
+            var json = JsonSerializer.Serialize(document, JsonOptions);
+            await File.WriteAllTextAsync(temporaryPath, json, cancellationToken);
+            File.Move(temporaryPath, _filePath, overwrite: true);
+            _document = document;
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            throw new UnauthorizedAccessException(
+                $"The endpoint cannot write its dashboard data directory '{directory}'. Configure OPENAI_ENDPOINT_DATA_DIR for the IIS application and grant its application-pool identity Modify permission on that directory.",
+                exception);
+        }
     }
 
     private sealed class StoreDocument
