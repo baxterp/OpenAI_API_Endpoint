@@ -1,0 +1,90 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Endpoint Dashboard";
+}
+
+<div class="dashboard">
+    <header class="topbar">
+        <a class="brand" asp-page="/Index"><span class="brand-mark">O</span><span>OpenAI Endpoint</span></a>
+        <div class="local-indicator"><span class="status-dot"></span> LOCAL ONLY</div>
+    </header>
+
+    <main>
+        <section class="intro">
+            <div>
+                <p class="eyebrow">VISUAL STUDIO COPILOT CHAT</p>
+                <h1>Endpoint dashboard</h1>
+                <p class="subhead">Manage the model behind your local custom endpoint and review usage.</p>
+            </div>
+            <div class="endpoint-chip"><span>BASE URL</span><code id="endpoint-url">loading...</code><button class="icon-button" id="copy-endpoint" type="button" title="Copy endpoint URL" aria-label="Copy endpoint URL">COPY</button></div>
+        </section>
+
+        <section class="stats-grid" aria-label="Usage summary">
+            <article class="stat-card"><span class="stat-label">TOTAL REQUESTS</span><strong id="total-requests">--</strong><span class="stat-note">All-time recorded</span></article>
+            <article class="stat-card"><span class="stat-label">TOTAL TOKENS</span><strong id="total-tokens">--</strong><span class="stat-note"><span id="prompt-tokens">--</span> input / <span id="completion-tokens">--</span> output</span></article>
+            <article class="stat-card"><span class="stat-label">ESTIMATED SPEND</span><strong id="total-cost">--</strong><span class="stat-note">Based on configured rates</span></article>
+            <article class="stat-card"><span class="stat-label">ACTIVE MODEL</span><strong class="model-stat" id="active-model">--</strong><span class="stat-note">Selected in this dashboard</span></article>
+        </section>
+
+        <section class="main-grid">
+            <article class="panel settings-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">CONFIGURATION</p><h2>Provider settings</h2></div>
+                    <span class="saved-key" id="key-state">Checking API key...</span>
+                </div>
+                <form id="settings-form">
+                    <label class="field-label" for="api-key">OpenAI API key</label>
+                    <div class="key-row"><input id="api-key" name="apiKey" type="password" autocomplete="new-password" placeholder="sk-... (leave blank to keep saved key)"><button class="secondary-button" id="toggle-key" type="button">Show</button></div>
+                    <div class="key-actions"><span>Encrypted at rest; never displayed after saving.</span><button class="text-button" id="clear-key" type="button" hidden>Remove saved key</button></div>
+
+                    <div class="field-row model-row">
+                        <div class="field-grow"><label class="field-label" for="model">Model</label><select id="model" name="model"><option value="gpt-4.1-mini">gpt-4.1-mini</option></select></div>
+                        <button class="secondary-button refresh-models" id="refresh-models" type="button">Load models</button>
+                    </div>
+
+                    <label class="field-label" for="mode">Operating mode</label>
+                    <select id="mode" name="mode">
+                        <option value="Ask">Ask</option>
+                        <option value="Edit">Edit</option>
+                        <option value="Agent">Agent</option>
+                        <option value="Autopilot">Autopilot</option>
+                    </select>
+                    <p class="field-hint" id="mode-hint">Answer questions and explain; Visual Studio controls tool access and edits.</p>
+
+                    <div class="pricing-heading"><div><label class="field-label">Usage pricing</label><p class="field-hint">USD per 1 million tokens. Set rates for your selected model.</p></div></div>
+                    <div class="field-row">
+                        <div class="field-grow"><label class="field-label small-label" for="input-rate">Input</label><div class="number-field"><span>$</span><input id="input-rate" type="number" min="0" max="100000" step="0.000001" value="0"></div></div>
+                        <div class="field-grow"><label class="field-label small-label" for="output-rate">Output</label><div class="number-field"><span>$</span><input id="output-rate" type="number" min="0" max="100000" step="0.000001" value="0"></div></div>
+                    </div>
+                    <p class="field-hint">Costs are estimates calculated from usage returned by the API. Streaming usage depends on model/API support.</p>
+                    <div class="form-footer"><span id="save-status" role="status"></span><button class="primary-button" id="save-settings" type="submit">Save settings</button></div>
+                </form>
+            </article>
+
+            <article class="panel activity-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">REQUEST LOG</p><h2>Recent activity</h2></div>
+                    <button class="secondary-button" id="refresh-dashboard" type="button">Refresh</button>
+                </div>
+                <div class="activity-table-wrap">
+                    <table>
+                        <thead><tr><th>TIME</th><th>MODEL / MODE</th><th>TOKENS</th><th>COST</th><th>STATUS</th></tr></thead>
+                        <tbody id="activity-list"><tr><td class="empty-state" colspan="5">Loading activity...</td></tr></tbody>
+                    </table>
+                </div>
+                <p class="table-note">The dashboard keeps the latest 250 activity entries. Lifetime totals persist locally.</p>
+            </article>
+        </section>
+
+        <section class="setup-note">
+            <div><p class="eyebrow">VISUAL STUDIO SETUP</p><h2>Use this as your custom endpoint</h2><p>In Copilot Chat's Manage Models settings, add the base URL above. The endpoint exposes OpenAI-compatible <code>/chat/completions</code> and <code>/models</code> routes. Select the model and operating mode here; Visual Studio remains responsible for tools and workspace edits.</p></div>
+            <span class="setup-badge">Loopback protected</span>
+        </section>
+    </main>
+    <footer>OpenAI Endpoint <span>API keys and usage data are stored on this machine.</span></footer>
+</div>
+
+@section Scripts {
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}
