@@ -41,9 +41,11 @@ public sealed class DashboardStore
             var configuration = document.Configuration;
             EnsureLegacyPricing(document, configuration);
             var pricing = ModelPricingCatalog.Resolve(configuration.Model, document.PricingByModel);
-            var apiKey = string.IsNullOrEmpty(configuration.ProtectedApiKey)
+            var apiKey = !string.IsNullOrEmpty(_configuredApiKey)
                 ? _configuredApiKey
-                : _protector.Unprotect(configuration.ProtectedApiKey);
+                : string.IsNullOrEmpty(configuration.ProtectedApiKey)
+                    ? null
+                    : _protector.Unprotect(configuration.ProtectedApiKey);
 
             return configuration with
             {

@@ -98,7 +98,7 @@ app.MapGet("/api/models", async (OpenAiProxyService proxy, CancellationToken can
     }
     catch (InvalidOperationException)
     {
-        return Results.BadRequest(new { error = "Save an OpenAI API key in the dashboard before loading models." });
+        return Results.BadRequest(new { error = "Configure OpenAI:ApiKey in appsettings.Local.json before loading models." });
     }
     catch (HttpRequestException)
     {

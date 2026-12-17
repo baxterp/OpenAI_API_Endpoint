@@ -87,7 +87,7 @@ public sealed class OpenAiProxyService(HttpClient httpClient, DashboardStore das
         var configuration = await dashboardStore.GetConfigurationAsync(context.RequestAborted);
         if (string.IsNullOrEmpty(configuration.ProtectedApiKey))
         {
-            await WriteErrorAsync(context, StatusCodes.Status503ServiceUnavailable, "Configure an OpenAI API key in the local dashboard first.");
+            await WriteErrorAsync(context, StatusCodes.Status503ServiceUnavailable, "Configure OpenAI:ApiKey in appsettings.Local.json first.");
             return;
         }
 
@@ -294,7 +294,7 @@ public sealed class OpenAiProxyService(HttpClient httpClient, DashboardStore das
     private static string RequireApiKey(ProviderConfiguration configuration)
     {
         return configuration.ProtectedApiKey
-            ?? throw new InvalidOperationException("Configure an OpenAI API key in the dashboard first.");
+            ?? throw new InvalidOperationException("Configure OpenAI:ApiKey in appsettings.Local.json first.");
     }
 
     private static async Task<byte[]> StreamResponseAndCaptureTailAsync(

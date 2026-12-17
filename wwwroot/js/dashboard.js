@@ -142,6 +142,11 @@ function renderUsage(state) {
 
 function renderDashboard(state) {
 		pricingByModel = new Map(Object.entries(state.pricingByModel || {}));
+		const keyState = document.getElementById("key-state");
+		keyState.textContent = state.apiKeyConfigured
+				? "API key configured"
+				: "Configure OpenAI:ApiKey in appsettings.Local.json";
+		keyState.classList.toggle("key-ready", state.apiKeyConfigured);
 		renderUsage(state);
 		addModelOption(state.model);
 		modelSelect.value = state.model;

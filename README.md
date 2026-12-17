@@ -4,7 +4,7 @@ A localhost-only OpenAI-compatible endpoint and dashboard for use as a custom Vi
 
 ## Local API key configuration
 
-To supply an OpenAI API key from a local settings file, copy `appsettings.Local.example.json` to `appsettings.Local.json` and replace the placeholder with your key. `appsettings.Local.json` is excluded from Git. The application uses this key when no key has been saved in the dashboard; a key saved through the dashboard takes precedence.
+To supply an OpenAI API key from a local settings file, create `appsettings.Local.json` with an `OpenAI:ApiKey` value. `appsettings.Local.json` is excluded from Git. This configuration key takes precedence over any legacy key saved in dashboard data. Ensure the local settings file is included beside the published application files when deploying; it will not be available when publishing from a clean checkout that does not contain the ignored file.
 
 ## IIS deployment
 
