@@ -31,13 +31,9 @@
             <article class="panel settings-panel">
                 <div class="panel-heading">
                     <div><p class="eyebrow">CONFIGURATION</p><h2>Provider settings</h2></div>
-                    <span class="saved-key" id="key-state">Checking API key...</span>
+                    <span class="saved-key key-ready">API key configured locally</span>
                 </div>
                 <form id="settings-form">
-                    <label class="field-label" for="api-key">OpenAI API key</label>
-                    <div class="key-row"><input id="api-key" name="apiKey" type="password" autocomplete="new-password" placeholder="sk-... (leave blank to keep saved key)"><button class="secondary-button" id="toggle-key" type="button">Show</button></div>
-                    <div class="key-actions"><span>Encrypted at rest; never displayed after saving.</span><button class="text-button" id="clear-key" type="button" hidden>Remove saved key</button></div>
-
                     <div class="field-row model-row">
                         <div class="field-grow"><label class="field-label" for="model">Model</label><select id="model" name="model"><option value="gpt-4.1-mini">gpt-4.1-mini</option></select><p class="field-hint">Sorted by combined input and output price per 1 million tokens; models without a known price appear last.</p></div>
                         <button class="secondary-button refresh-models" id="refresh-models" type="button">Load models</button>

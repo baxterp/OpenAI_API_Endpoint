@@ -8,12 +8,7 @@ const modeDescriptions = {
 const form = document.getElementById("settings-form");
 const modelSelect = document.getElementById("model");
 const modeSelect = document.getElementById("mode");
-const keyInput = document.getElementById("api-key");
-const keyState = document.getElementById("key-state");
-const clearKeyButton = document.getElementById("clear-key");
 const saveStatus = document.getElementById("save-status");
-let savedKeyConfigured = false;
-let shouldClearKey = false;
 let pricingByModel = new Map();
 let activityRefreshInProgress = false;
 
@@ -153,10 +148,6 @@ function renderDashboard(state) {
 		modeSelect.value = state.mode;
 		document.getElementById("input-rate").value = state.inputUsdPerMillionTokens;
 		document.getElementById("output-rate").value = state.outputUsdPerMillionTokens;
-		savedKeyConfigured = state.apiKeyConfigured;
-		keyState.textContent = savedKeyConfigured ? "API key saved" : "API key required";
-		keyState.classList.toggle("key-ready", savedKeyConfigured);
-		clearKeyButton.hidden = !savedKeyConfigured;
 }
 
 function saveCurrentModelPricingDraft() {
@@ -253,13 +244,11 @@ form.addEventListener("submit", async event => {
 								mode: modeSelect.value,
 								inputUsdPerMillionTokens: Number(document.getElementById("input-rate").value),
 								outputUsdPerMillionTokens: Number(document.getElementById("output-rate").value),
-								apiKey: keyInput.value,
-								clearApiKey: shouldClearKey
+								apiKey: null,
+								clearApiKey: false
 						})
 				});
 				const result = await readResponse(response);
-				keyInput.value = "";
-				shouldClearKey = false;
 				renderDashboard(result);
 				setStatus("Settings saved.");
 		} catch (error) {
@@ -289,28 +278,6 @@ modeSelect.addEventListener("change", () => {
 		document.getElementById("mode-hint").textContent = modeDescriptions[modeSelect.value];
 });
 
-clearKeyButton.addEventListener("click", () => {
-		shouldClearKey = true;
-		keyInput.value = "";
-		keyState.textContent = "Key will be removed when saved";
-		clearKeyButton.hidden = true;
-		setStatus("Save settings to remove the stored key.");
-});
-
-keyInput.addEventListener("input", () => {
-		if (keyInput.value) {
-				shouldClearKey = false;
-				clearKeyButton.hidden = !savedKeyConfigured;
-				keyState.textContent = savedKeyConfigured ? "Saved key will be replaced" : "New key ready to save";
-		}
-});
-
-document.getElementById("toggle-key").addEventListener("click", event => {
-		const visible = keyInput.type === "text";
-		keyInput.type = visible ? "password" : "text";
-		event.currentTarget.textContent = visible ? "Show" : "Hide";
-});
-
 document.getElementById("copy-endpoint").addEventListener("click", async event => {
 		const endpoint = `${window.location.origin}/v1`;
 		try {
@@ -326,7 +293,7 @@ document.getElementById("endpoint-url").textContent = `${window.location.origin}
 document.getElementById("mode-hint").textContent = modeDescriptions[modeSelect.value];
 refreshDashboard().then(() => {
 		setActivityStatus(`Live · ${new Date().toLocaleTimeString()}`);
-		if (savedKeyConfigured) {
+		if (document.querySelector(".saved-key.key-ready")) {
 				loadModels();
 		}
 }).catch(error => {

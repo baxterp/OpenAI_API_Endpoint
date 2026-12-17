@@ -9,13 +9,15 @@ public sealed class DashboardStore
     private const int ActivityLimit = 250;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IDataProtector _protector;
+    private readonly string? _configuredApiKey;
     private readonly string _filePath;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private StoreDocument? _document;
 
-    public DashboardStore(IDataProtectionProvider dataProtectionProvider)
+    public DashboardStore(IDataProtectionProvider dataProtectionProvider, IConfiguration configuration)
     {
         _protector = dataProtectionProvider.CreateProtector("OpenAI_API_Endpoint.ApiKey.v1");
+        _configuredApiKey = configuration["OpenAI:ApiKey"];
         var configuredDataDirectory = Environment.GetEnvironmentVariable("OPENAI_ENDPOINT_DATA_DIR");
         var dataDirectory = !string.IsNullOrWhiteSpace(configuredDataDirectory)
             ? configuredDataDirectory.Trim()
@@ -40,7 +42,7 @@ public sealed class DashboardStore
             EnsureLegacyPricing(document, configuration);
             var pricing = ModelPricingCatalog.Resolve(configuration.Model, document.PricingByModel);
             var apiKey = string.IsNullOrEmpty(configuration.ProtectedApiKey)
-                ? null
+                ? _configuredApiKey
                 : _protector.Unprotect(configuration.ProtectedApiKey);
 
             return configuration with
@@ -81,7 +83,7 @@ public sealed class DashboardStore
             return new DashboardState(
                 configuration.Model,
                 configuration.Mode,
-                !string.IsNullOrEmpty(configuration.ProtectedApiKey),
+                !string.IsNullOrEmpty(configuration.ProtectedApiKey) || !string.IsNullOrEmpty(_configuredApiKey),
                 activePricing.InputUsdPerMillionTokens,
                 activePricing.OutputUsdPerMillionTokens,
                 pricingByModel,

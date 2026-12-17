@@ -2,6 +2,10 @@
 
 A localhost-only OpenAI-compatible endpoint and dashboard for use as a custom Visual Studio Copilot Chat model provider.
 
+## Local API key configuration
+
+To supply an OpenAI API key from a local settings file, copy `appsettings.Local.example.json` to `appsettings.Local.json` and replace the placeholder with your key. `appsettings.Local.json` is excluded from Git. The application uses this key when no key has been saved in the dashboard; a key saved through the dashboard takes precedence.
+
 ## IIS deployment
 
 The IIS worker process normally runs under an application-pool identity. That identity may resolve `%LOCALAPPDATA%` to:

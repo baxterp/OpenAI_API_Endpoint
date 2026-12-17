@@ -5,11 +5,14 @@ using OpenAI_API_Endpoint.Models;
 using OpenAI_API_Endpoint.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.AddDataProtection().SetApplicationName("OpenAI_API_Endpoint");
-builder.Services.AddSingleton<DashboardStore>();
+builder.Services.AddSingleton<DashboardStore>(services => new DashboardStore(
+    services.GetRequiredService<IDataProtectionProvider>(),
+    services.GetRequiredService<IConfiguration>()));
 builder.Services.AddHttpClient<OpenAiProxyService>(client =>
 {
     client.Timeout = TimeSpan.FromMinutes(5);
